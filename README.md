@@ -41,9 +41,9 @@ La configuración web de Firebase en el cliente es pública. La protección real
 
 ## Estructura
 
-- `index.html`: panel oscuro responsive con inicio de sesión persistente, vista previa en vivo, controles de `/contador` y `/marcador` y personalización de colores (texto/números y borde) en tiempo real con restauración al formato por defecto.
-- `contador.html`: overlay OBS transparente que lee únicamente `/contador` (`MM:SS` / `HH:MM:SS`, protegido frente a `NaN:NaN`, colores configurables).
-- `marcador.html`: overlay OBS transparente que lee únicamente `/marcador` (soporta `?layout=horizontal`, colores configurables).
+- `index.html`: panel oscuro responsive con inicio de sesión persistente, vista previa en vivo, controles de `/contador` y `/marcador` y personalización en tiempo real de colores (texto/números y borde) y grosor del borde (`0`–`12 px`) con restauración al formato por defecto.
+- `contador.html`: overlay OBS transparente que lee únicamente `/contador` (`MM:SS` / `HH:MM:SS`, protegido frente a `NaN:NaN`, colores y grosor del borde configurables).
+- `marcador.html`: overlay OBS transparente que lee únicamente `/marcador` (soporta `?layout=horizontal`, colores y grosor del borde configurables).
 - `.github/workflows/ci.yml`: validación automática con `node --check` sobre los `<script type="module">` de los 3 HTML.
 
 ## Validación local

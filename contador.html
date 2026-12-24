@@ -9,7 +9,10 @@
       --title-color: #ffffff;
       --timer-color: #ffffff;
       --border-color: #000000;
+      --border-width: 3px;
       --border-glow: rgba(0, 0, 0, 0.95);
+      --title-shadow: 0 0 22px var(--border-glow);
+      --timer-shadow: 0 0 26px var(--border-glow);
     }
     html, body {
       margin: 0;
@@ -33,12 +36,9 @@
       margin-bottom: 18px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
-      text-shadow:
-        -2px -2px 0 var(--border-color),
-         2px -2px 0 var(--border-color),
-        -2px  2px 0 var(--border-color),
-         2px  2px 0 var(--border-color),
-         0 0 22px var(--border-glow);
+      paint-order: stroke fill;
+      -webkit-text-stroke: calc(var(--border-width) * 4 / 3) var(--border-color);
+      text-shadow: var(--title-shadow);
     }
     #title:empty {
       display: none;
@@ -49,12 +49,9 @@
       line-height: 1;
       color: var(--timer-color);
       font-variant-numeric: tabular-nums;
-      text-shadow:
-        -3px -3px 0 var(--border-color),
-         3px -3px 0 var(--border-color),
-        -3px  3px 0 var(--border-color),
-         3px  3px 0 var(--border-color),
-         0 0 26px var(--border-glow);
+      paint-order: stroke fill;
+      -webkit-text-stroke: calc(var(--border-width) * 2) var(--border-color);
+      text-shadow: var(--timer-shadow);
     }
   </style>
 </head>
@@ -83,10 +80,18 @@
     const titleEl = document.getElementById("title");
     const timerEl = document.getElementById("timer");
     const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+    const DEFAULT_BORDER_WIDTH = 3;
     let timerInt = null;
 
     function safeColor(value, fallback) {
       return typeof value === "string" && HEX_COLOR_RE.test(value) ? value.toLowerCase() : fallback;
+    }
+
+    function safeBorderWidth(value, fallback = DEFAULT_BORDER_WIDTH) {
+      if (value === null || value === undefined || value === "") return fallback;
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0 || n > 12) return fallback;
+      return n;
     }
 
     function hexToRgba(hex, alpha) {
@@ -100,11 +105,16 @@
       const titleColor = safeColor(st.titleColor, "#ffffff");
       const timerColor = safeColor(st.timerColor, "#ffffff");
       const borderColor = safeColor(st.borderColor, "#000000");
+      const borderWidth = safeBorderWidth(st.borderWidth, DEFAULT_BORDER_WIDTH);
+      const glow = hexToRgba(borderColor, 0.95);
       const rootStyle = document.documentElement.style;
       rootStyle.setProperty("--title-color", titleColor);
       rootStyle.setProperty("--timer-color", timerColor);
       rootStyle.setProperty("--border-color", borderColor);
-      rootStyle.setProperty("--border-glow", hexToRgba(borderColor, 0.95));
+      rootStyle.setProperty("--border-width", `${borderWidth}px`);
+      rootStyle.setProperty("--border-glow", glow);
+      rootStyle.setProperty("--title-shadow", borderWidth === 0 ? "none" : `0 0 22px ${glow}`);
+      rootStyle.setProperty("--timer-shadow", borderWidth === 0 ? "none" : `0 0 26px ${glow}`);
     }
 
     function safeSeconds(value) {
