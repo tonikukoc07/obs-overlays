@@ -274,6 +274,74 @@
       color: var(--muted);
       line-height: 1.4;
     }
+
+    .obs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .obs-item {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .obs-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .obs-url {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+
+    .btn-link {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--slate);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      transition: background 0.15s ease, transform 0.06s ease;
+    }
+
+    .btn-link:hover {
+      background: var(--slate-hover);
+    }
+
+    .btn-link:active {
+      transform: scale(0.98);
+    }
+
+    .obs-actions button {
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
   </style>
 </head>
 <body>
@@ -364,6 +432,43 @@
         <div class="grid-2">
           <button type="button" id="btnScoreSave" class="btn-primary">Guardar</button>
           <button type="button" id="btnScoreReset" class="btn-slate">Reiniciar 0-0</button>
+        </div>
+      </section>
+
+      <!-- Tarjeta URLs para OBS -->
+      <section class="card">
+        <div class="card-head">
+          <h2>URLs para OBS</h2>
+          <span class="badge">OBS</span>
+        </div>
+
+        <div class="obs-list">
+          <div class="obs-item">
+            <span class="obs-label">Overlay Cuenta atrás (solo para OBS):</span>
+            <div class="obs-url">https://tonikukoc07.github.io/obs-overlays/contador.html</div>
+            <div class="grid-2 obs-actions">
+              <button type="button" class="btn-copy" data-copy-url="https://tonikukoc07.github.io/obs-overlays/contador.html">Copiar</button>
+              <a class="btn-link" href="https://tonikukoc07.github.io/obs-overlays/contador.html" target="_blank" rel="noopener noreferrer">Abrir</a>
+            </div>
+          </div>
+
+          <div class="obs-item">
+            <span class="obs-label">Overlay Marcador vertical (solo para OBS):</span>
+            <div class="obs-url">https://tonikukoc07.github.io/obs-overlays/marcador.html</div>
+            <div class="grid-2 obs-actions">
+              <button type="button" class="btn-copy" data-copy-url="https://tonikukoc07.github.io/obs-overlays/marcador.html">Copiar</button>
+              <a class="btn-link" href="https://tonikukoc07.github.io/obs-overlays/marcador.html" target="_blank" rel="noopener noreferrer">Abrir</a>
+            </div>
+          </div>
+
+          <div class="obs-item">
+            <span class="obs-label">Overlay Marcador horizontal (solo para OBS):</span>
+            <div class="obs-url">https://tonikukoc07.github.io/obs-overlays/marcador.html?layout=horizontal</div>
+            <div class="grid-2 obs-actions">
+              <button type="button" class="btn-copy" data-copy-url="https://tonikukoc07.github.io/obs-overlays/marcador.html?layout=horizontal">Copiar</button>
+              <a class="btn-link" href="https://tonikukoc07.github.io/obs-overlays/marcador.html?layout=horizontal" target="_blank" rel="noopener noreferrer">Abrir</a>
+            </div>
+          </div>
         </div>
       </section>
     </div>
@@ -752,6 +857,59 @@
       } catch (err) {
         showStatus(formatFirebaseError(err, "Error al reiniciar marcador"), true);
       }
+    });
+
+    // Botones Copiar de la tarjeta URLs para OBS
+    const copyTimers = new WeakMap();
+
+    async function copyText(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {
+          // Fallback si el navegador bloquea la API de portapapeles
+        }
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+      }
+      return ok;
+    }
+
+    document.querySelectorAll(".btn-copy").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = btn.getAttribute("data-copy-url") || "";
+        const ok = await copyText(url);
+        if (!ok) {
+          showStatus("No se pudo copiar la URL. Selecciónala manualmente.", true);
+          return;
+        }
+        const prev = copyTimers.get(btn);
+        if (prev) clearTimeout(prev);
+        btn.textContent = "Copiado ✓";
+        btn.classList.add("btn-green");
+        const t = setTimeout(() => {
+          btn.textContent = "Copiar";
+          btn.classList.remove("btn-green");
+          copyTimers.delete(btn);
+        }, 2000);
+        copyTimers.set(btn, t);
+      });
     });
   </script>
 </body>
