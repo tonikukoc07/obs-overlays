@@ -126,18 +126,17 @@
     #preview {
       --preview-color: #ffffff;
       --preview-border: #000000;
+      --preview-border-width: 3px;
       --preview-glow: rgba(0, 0, 0, 0.95);
+      --preview-shadow: 0 0 12px var(--preview-glow);
       text-align: center;
       font-size: 56px;
       font-weight: 900;
       line-height: 1.05;
       color: var(--preview-color);
-      text-shadow:
-        -2px -2px 0 var(--preview-border),
-         2px -2px 0 var(--preview-border),
-        -2px  2px 0 var(--preview-border),
-         2px  2px 0 var(--preview-border),
-         0 0 12px var(--preview-glow);
+      paint-order: stroke fill;
+      -webkit-text-stroke: calc(var(--preview-border-width) * 4 / 3) var(--preview-border);
+      text-shadow: var(--preview-shadow);
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       padding: 12px 8px;
@@ -437,6 +436,38 @@
       border: none;
       border-radius: 7px;
     }
+
+    .range-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .range-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .range-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range-field input[type="range"] {
+      width: 100%;
+      height: 32px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -499,7 +530,7 @@
         </div>
 
         <details class="color-panel">
-          <summary>🎨 Colores del overlay</summary>
+          <summary>🎨 Colores y borde del overlay</summary>
           <div class="color-body">
             <div class="color-grid">
               <label class="color-field">
@@ -515,7 +546,14 @@
                 <input type="color" id="timerBorderColorInput" value="#000000" />
               </label>
             </div>
-            <button type="button" id="btnTimerColorsReset" class="btn-slate btn-sm">Colores por defecto</button>
+            <label class="range-field">
+              <span class="range-head">
+                <span>Grosor del borde</span>
+                <span id="timerBorderWidthValue" class="range-value">3 px</span>
+              </span>
+              <input type="range" id="timerBorderWidthInput" min="0" max="12" step="0.5" value="3" />
+            </label>
+            <button type="button" id="btnTimerColorsReset" class="btn-slate btn-sm">Restaurar estilo por defecto</button>
           </div>
         </details>
       </section>
@@ -551,7 +589,7 @@
         </div>
 
         <details class="color-panel">
-          <summary>🎨 Colores del overlay</summary>
+          <summary>🎨 Colores y borde del overlay</summary>
           <div class="color-body">
             <div class="color-grid">
               <label class="color-field">
@@ -567,7 +605,14 @@
                 <input type="color" id="marcadorBorderColorInput" value="#000000" />
               </label>
             </div>
-            <button type="button" id="btnScoreColorsReset" class="btn-slate btn-sm">Colores por defecto</button>
+            <label class="range-field">
+              <span class="range-head">
+                <span>Grosor del borde</span>
+                <span id="marcadorBorderWidthValue" class="range-value">3 px</span>
+              </span>
+              <input type="range" id="marcadorBorderWidthInput" min="0" max="12" step="0.5" value="3" />
+            </label>
+            <button type="button" id="btnScoreColorsReset" class="btn-slate btn-sm">Restaurar estilo por defecto</button>
           </div>
         </details>
       </section>
@@ -665,13 +710,18 @@
     const titleColorInput = document.getElementById("titleColorInput");
     const timerColorInput = document.getElementById("timerColorInput");
     const timerBorderColorInput = document.getElementById("timerBorderColorInput");
+    const timerBorderWidthInput = document.getElementById("timerBorderWidthInput");
+    const timerBorderWidthValue = document.getElementById("timerBorderWidthValue");
     const ganadosColorInput = document.getElementById("ganadosColorInput");
     const perdidosColorInput = document.getElementById("perdidosColorInput");
     const marcadorBorderColorInput = document.getElementById("marcadorBorderColorInput");
+    const marcadorBorderWidthInput = document.getElementById("marcadorBorderWidthInput");
+    const marcadorBorderWidthValue = document.getElementById("marcadorBorderWidthValue");
 
     const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
-    const DEFAULT_TIMER_COLORS = { titleColor: "#ffffff", timerColor: "#ffffff", borderColor: "#000000" };
-    const DEFAULT_SCORE_COLORS = { ganadosColor: "#ffffff", perdidosColor: "#ffffff", borderColor: "#000000" };
+    const DEFAULT_BORDER_WIDTH = 3;
+    const DEFAULT_TIMER_COLORS = { titleColor: "#ffffff", timerColor: "#ffffff", borderColor: "#000000", borderWidth: DEFAULT_BORDER_WIDTH };
+    const DEFAULT_SCORE_COLORS = { ganadosColor: "#ffffff", perdidosColor: "#ffffff", borderColor: "#000000", borderWidth: DEFAULT_BORDER_WIDTH };
 
     let statusTimeout = null;
     let previewInterval = null;
@@ -679,10 +729,24 @@
     let unsubMarcador = null;
     let timerColorDebounce = null;
     let scoreColorDebounce = null;
+    let timerWidthDebounce = null;
+    let scoreWidthDebounce = null;
     let contadorState = { running: false, remaining: 0, duration: 0, endTimeMs: 0, title: "" };
 
     function safeColor(value, fallback) {
       return typeof value === "string" && HEX_COLOR_RE.test(value) ? value.toLowerCase() : fallback;
+    }
+
+    function safeBorderWidth(value, fallback = DEFAULT_BORDER_WIDTH) {
+      if (value === null || value === undefined || value === "") return fallback;
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0 || n > 12) return fallback;
+      return n;
+    }
+
+    function formatPx(value) {
+      const n = safeBorderWidth(value, DEFAULT_BORDER_WIDTH);
+      return `${Number.isInteger(n) ? n : n.toFixed(1)} px`;
     }
 
     function hexToRgba(hex, alpha) {
@@ -692,12 +756,16 @@
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
-    function applyPreviewColors(timerColor, borderColor) {
+    function applyPreviewColors(timerColor, borderColor, borderWidth = DEFAULT_BORDER_WIDTH) {
       const tc = safeColor(timerColor, DEFAULT_TIMER_COLORS.timerColor);
       const bc = safeColor(borderColor, DEFAULT_TIMER_COLORS.borderColor);
+      const bw = safeBorderWidth(borderWidth, DEFAULT_BORDER_WIDTH);
+      const glow = hexToRgba(bc, 0.95);
       previewEl.style.setProperty("--preview-color", tc);
       previewEl.style.setProperty("--preview-border", bc);
-      previewEl.style.setProperty("--preview-glow", hexToRgba(bc, 0.95));
+      previewEl.style.setProperty("--preview-border-width", `${bw}px`);
+      previewEl.style.setProperty("--preview-glow", glow);
+      previewEl.style.setProperty("--preview-shadow", bw === 0 ? "none" : `0 0 12px ${glow}`);
     }
 
     function safeNonNegInt(value, fallback = 0) {
@@ -798,6 +866,14 @@
         clearTimeout(scoreColorDebounce);
         scoreColorDebounce = null;
       }
+      if (timerWidthDebounce !== null) {
+        clearTimeout(timerWidthDebounce);
+        timerWidthDebounce = null;
+      }
+      if (scoreWidthDebounce !== null) {
+        clearTimeout(scoreWidthDebounce);
+        scoreWidthDebounce = null;
+      }
       if (unsubContador) {
         unsubContador();
         unsubContador = null;
@@ -836,8 +912,13 @@
             if (document.activeElement !== titleColorInput) titleColorInput.value = titleColor;
             if (document.activeElement !== timerColorInput) timerColorInput.value = timerColor;
             if (document.activeElement !== timerBorderColorInput) timerBorderColorInput.value = borderColor;
-            applyPreviewColors(timerColorInput.value, timerBorderColorInput.value);
           }
+          if (timerWidthDebounce === null && document.activeElement !== timerBorderWidthInput) {
+            const borderWidth = safeBorderWidth(st.borderWidth, DEFAULT_BORDER_WIDTH);
+            timerBorderWidthInput.value = String(borderWidth);
+            timerBorderWidthValue.textContent = formatPx(borderWidth);
+          }
+          applyPreviewColors(timerColorInput.value, timerBorderColorInput.value, timerBorderWidthInput.value);
           renderPreview();
         },
         (err) => {
@@ -862,6 +943,11 @@
             if (document.activeElement !== ganadosColorInput) ganadosColorInput.value = ganadosColor;
             if (document.activeElement !== perdidosColorInput) perdidosColorInput.value = perdidosColor;
             if (document.activeElement !== marcadorBorderColorInput) marcadorBorderColorInput.value = borderColor;
+          }
+          if (scoreWidthDebounce === null && document.activeElement !== marcadorBorderWidthInput) {
+            const borderWidth = safeBorderWidth(data.borderWidth, DEFAULT_BORDER_WIDTH);
+            marcadorBorderWidthInput.value = String(borderWidth);
+            marcadorBorderWidthValue.textContent = formatPx(borderWidth);
           }
         },
         (err) => {
@@ -1078,7 +1164,7 @@
     [titleColorInput, timerColorInput, timerBorderColorInput].forEach((input) => {
       input.addEventListener("input", () => {
         const colors = readTimerColorInputs();
-        applyPreviewColors(colors.timerColor, colors.borderColor);
+        applyPreviewColors(colors.timerColor, colors.borderColor, timerBorderWidthInput.value);
         if (timerColorDebounce !== null) clearTimeout(timerColorDebounce);
         timerColorDebounce = setTimeout(() => {
           timerColorDebounce = null;
@@ -1091,9 +1177,40 @@
           timerColorDebounce = null;
         }
         const colors = readTimerColorInputs();
-        applyPreviewColors(colors.timerColor, colors.borderColor);
+        applyPreviewColors(colors.timerColor, colors.borderColor, timerBorderWidthInput.value);
         saveTimerColors(colors, false);
       });
+    });
+
+    async function saveTimerBorderWidth(value) {
+      const borderWidth = safeBorderWidth(value, DEFAULT_BORDER_WIDTH);
+      try {
+        await update(contadorRef, { borderWidth });
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error guardando grosor del borde de Cuenta atrás"), true);
+      }
+    }
+
+    timerBorderWidthInput.addEventListener("input", () => {
+      const bw = safeBorderWidth(timerBorderWidthInput.value, DEFAULT_BORDER_WIDTH);
+      timerBorderWidthValue.textContent = formatPx(bw);
+      applyPreviewColors(timerColorInput.value, timerBorderColorInput.value, bw);
+      if (timerWidthDebounce !== null) clearTimeout(timerWidthDebounce);
+      timerWidthDebounce = setTimeout(() => {
+        timerWidthDebounce = null;
+        saveTimerBorderWidth(timerBorderWidthInput.value);
+      }, 150);
+    });
+
+    timerBorderWidthInput.addEventListener("change", () => {
+      if (timerWidthDebounce !== null) {
+        clearTimeout(timerWidthDebounce);
+        timerWidthDebounce = null;
+      }
+      const bw = safeBorderWidth(timerBorderWidthInput.value, DEFAULT_BORDER_WIDTH);
+      timerBorderWidthValue.textContent = formatPx(bw);
+      applyPreviewColors(timerColorInput.value, timerBorderColorInput.value, bw);
+      saveTimerBorderWidth(bw);
     });
 
     document.getElementById("btnTimerColorsReset").addEventListener("click", async () => {
@@ -1101,15 +1218,21 @@
         clearTimeout(timerColorDebounce);
         timerColorDebounce = null;
       }
+      if (timerWidthDebounce !== null) {
+        clearTimeout(timerWidthDebounce);
+        timerWidthDebounce = null;
+      }
       titleColorInput.value = DEFAULT_TIMER_COLORS.titleColor;
       timerColorInput.value = DEFAULT_TIMER_COLORS.timerColor;
       timerBorderColorInput.value = DEFAULT_TIMER_COLORS.borderColor;
-      applyPreviewColors(DEFAULT_TIMER_COLORS.timerColor, DEFAULT_TIMER_COLORS.borderColor);
+      timerBorderWidthInput.value = String(DEFAULT_TIMER_COLORS.borderWidth);
+      timerBorderWidthValue.textContent = formatPx(DEFAULT_TIMER_COLORS.borderWidth);
+      applyPreviewColors(DEFAULT_TIMER_COLORS.timerColor, DEFAULT_TIMER_COLORS.borderColor, DEFAULT_TIMER_COLORS.borderWidth);
       try {
         await update(contadorRef, DEFAULT_TIMER_COLORS);
-        showStatus("Colores de Cuenta atrás restaurados por defecto");
+        showStatus("Estilo de Cuenta atrás restaurado por defecto");
       } catch (err) {
-        showStatus(formatFirebaseError(err, "Error restaurando colores de Cuenta atrás"), true);
+        showStatus(formatFirebaseError(err, "Error restaurando estilo de Cuenta atrás"), true);
       }
     });
 
@@ -1153,19 +1276,54 @@
       });
     });
 
+    async function saveScoreBorderWidth(value) {
+      const borderWidth = safeBorderWidth(value, DEFAULT_BORDER_WIDTH);
+      try {
+        await update(marcadorRef, { borderWidth });
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error guardando grosor del borde de Marcador"), true);
+      }
+    }
+
+    marcadorBorderWidthInput.addEventListener("input", () => {
+      const bw = safeBorderWidth(marcadorBorderWidthInput.value, DEFAULT_BORDER_WIDTH);
+      marcadorBorderWidthValue.textContent = formatPx(bw);
+      if (scoreWidthDebounce !== null) clearTimeout(scoreWidthDebounce);
+      scoreWidthDebounce = setTimeout(() => {
+        scoreWidthDebounce = null;
+        saveScoreBorderWidth(marcadorBorderWidthInput.value);
+      }, 150);
+    });
+
+    marcadorBorderWidthInput.addEventListener("change", () => {
+      if (scoreWidthDebounce !== null) {
+        clearTimeout(scoreWidthDebounce);
+        scoreWidthDebounce = null;
+      }
+      const bw = safeBorderWidth(marcadorBorderWidthInput.value, DEFAULT_BORDER_WIDTH);
+      marcadorBorderWidthValue.textContent = formatPx(bw);
+      saveScoreBorderWidth(bw);
+    });
+
     document.getElementById("btnScoreColorsReset").addEventListener("click", async () => {
       if (scoreColorDebounce !== null) {
         clearTimeout(scoreColorDebounce);
         scoreColorDebounce = null;
       }
+      if (scoreWidthDebounce !== null) {
+        clearTimeout(scoreWidthDebounce);
+        scoreWidthDebounce = null;
+      }
       ganadosColorInput.value = DEFAULT_SCORE_COLORS.ganadosColor;
       perdidosColorInput.value = DEFAULT_SCORE_COLORS.perdidosColor;
       marcadorBorderColorInput.value = DEFAULT_SCORE_COLORS.borderColor;
+      marcadorBorderWidthInput.value = String(DEFAULT_SCORE_COLORS.borderWidth);
+      marcadorBorderWidthValue.textContent = formatPx(DEFAULT_SCORE_COLORS.borderWidth);
       try {
         await update(marcadorRef, DEFAULT_SCORE_COLORS);
-        showStatus("Colores de Marcador restaurados por defecto");
+        showStatus("Estilo de Marcador restaurado por defecto");
       } catch (err) {
-        showStatus(formatFirebaseError(err, "Error restaurando colores de Marcador"), true);
+        showStatus(formatFirebaseError(err, "Error restaurando estilo de Marcador"), true);
       }
     });
 

@@ -9,7 +9,9 @@
       --ganados-color: #ffffff;
       --perdidos-color: #ffffff;
       --border-color: #000000;
+      --border-width: 3px;
       --border-glow: rgba(0, 0, 0, 0.95);
+      --num-shadow: 0 0 12px var(--border-glow);
     }
     html, body {
       margin: 0;
@@ -40,12 +42,9 @@
       font-weight: 900;
       line-height: 1;
       font-variant-numeric: tabular-nums;
-      text-shadow:
-        -3px -3px 0 var(--border-color),
-         3px -3px 0 var(--border-color),
-        -3px  3px 0 var(--border-color),
-         3px  3px 0 var(--border-color),
-         0 0 12px var(--border-glow);
+      paint-order: stroke fill;
+      -webkit-text-stroke: calc(var(--border-width) * 2) var(--border-color);
+      text-shadow: var(--num-shadow);
     }
     #ganados {
       color: var(--ganados-color);
@@ -85,9 +84,17 @@
     const ganadosEl = document.getElementById("ganados");
     const perdidosEl = document.getElementById("perdidos");
     const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+    const DEFAULT_BORDER_WIDTH = 3;
 
     function safeColor(value, fallback) {
       return typeof value === "string" && HEX_COLOR_RE.test(value) ? value.toLowerCase() : fallback;
+    }
+
+    function safeBorderWidth(value, fallback = DEFAULT_BORDER_WIDTH) {
+      if (value === null || value === undefined || value === "") return fallback;
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0 || n > 12) return fallback;
+      return n;
     }
 
     function hexToRgba(hex, alpha) {
@@ -101,11 +108,15 @@
       const ganadosColor = safeColor(data.ganadosColor, "#ffffff");
       const perdidosColor = safeColor(data.perdidosColor, "#ffffff");
       const borderColor = safeColor(data.borderColor, "#000000");
+      const borderWidth = safeBorderWidth(data.borderWidth, DEFAULT_BORDER_WIDTH);
+      const glow = hexToRgba(borderColor, 0.95);
       const rootStyle = document.documentElement.style;
       rootStyle.setProperty("--ganados-color", ganadosColor);
       rootStyle.setProperty("--perdidos-color", perdidosColor);
       rootStyle.setProperty("--border-color", borderColor);
-      rootStyle.setProperty("--border-glow", hexToRgba(borderColor, 0.95));
+      rootStyle.setProperty("--border-width", `${borderWidth}px`);
+      rootStyle.setProperty("--border-glow", glow);
+      rootStyle.setProperty("--num-shadow", borderWidth === 0 ? "none" : `0 0 12px ${glow}`);
     }
 
     function safeCount(value) {
