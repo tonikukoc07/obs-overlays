@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay Contador OBS</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap {
+      text-align: center;
+      padding: 16px;
+    }
+    #title {
+      font-size: 64px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-shadow:
+        -2px -2px 0 #000,
+         2px -2px 0 #000,
+        -2px  2px 0 #000,
+         2px  2px 0 #000,
+         0 0 22px rgba(0, 0, 0, 0.95);
+    }
+    #title:empty {
+      display: none;
+    }
+    #timer {
+      font-size: 160px;
+      font-weight: 900;
+      line-height: 1;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      text-shadow:
+        -3px -3px 0 #000,
+         3px -3px 0 #000,
+        -3px  3px 0 #000,
+         3px  3px 0 #000,
+         0 0 26px rgba(0, 0, 0, 0.95);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="title"></div>
+    <div id="timer">00:00</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC203xpCjCh8ChhgknIRNpRlZSg_oilroA",
+      authDomain: "micontador-46836.firebaseapp.com",
+      databaseURL: "https://micontador-46836-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "micontador-46836",
+      appId: "1:369788050892:web:ba3e0027193d1ac0f1d169"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const contadorRef = ref(db, "contador");
+
+    const titleEl = document.getElementById("title");
+    const timerEl = document.getElementById("timer");
+    let timerInt = null;
+
+    function safeSeconds(value) {
+      const n = Number(value ?? 0);
+      return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+    }
+
+    function formatTime(sec) {
+      const total = safeSeconds(sec);
+      if (total > 3599) {
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function stopInterval() {
+      if (timerInt !== null) {
+        clearInterval(timerInt);
+        timerInt = null;
+      }
+    }
+
+    onValue(contadorRef, (snapshot) => {
+      stopInterval();
+      const st = snapshot.val() || {};
+      titleEl.textContent = typeof st.title === "string" ? st.title : "";
+
+      const updateUI = () => {
+        let rem = Number(st.remaining ?? 0);
+        if (!Number.isFinite(rem)) rem = 0;
+
+        if (st.running === true) {
+          const endMs = Number(st.endTimeMs ?? 0);
+          if (Number.isFinite(endMs) && endMs > 0) {
+            rem = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+          } else {
+            rem = 0;
+          }
+        }
+        timerEl.textContent = formatTime(rem);
+      };
+
+      updateUI();
+      if (st.running === true) {
+        timerInt = setInterval(updateUI, 1000);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  check-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate ES module scripts with node --check
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, sys, tempfile
+
+          files = ["index.html", "contador.html", "marcador.html"]
+          errors = 0
+          checked = 0
+
+          for fn in files:
+              html = open(fn, encoding="utf-8").read()
+              scripts = re.findall(r'<script[^>]*type=["\']module["\'][^>]*>(.*?)</script>', html, re.S | re.I)
+              if not scripts:
+                  print(f"FAIL: {fn} has no <script type=\"module\">")
+                  errors += 1
+                  continue
+              for idx, code in enumerate(scripts, 1):
+                  with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False, encoding="utf-8") as tf:
+                      tf.write(code)
+                      path = tf.name
+                  try:
+                      r = subprocess.run(["node", "--check", path], capture_output=True, text=True)
+                      if r.returncode != 0:
+                          print(f"FAIL: {fn} module #{idx}:\n{r.stderr}")
+                          errors += 1
+                      else:
+                          print(f"OK: {fn} module #{idx}")
+                          checked += 1
+                  finally:
+                      os.unlink(path)
+
+          print(f"Checked {checked} module script(s), errors={errors}")
+          sys.exit(1 if errors else 0)
+          PY

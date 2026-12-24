@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Control OBS</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-border: #243044;
+      --input-bg: #0d131d;
+      --text: #f3f6fc;
+      --muted: #9aa7bd;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --green: #16a34a;
+      --green-hover: #15803d;
+      --amber: #eab308;
+      --amber-hover: #ca8a04;
+      --red: #dc2626;
+      --red-hover: #b91c1c;
+      --slate: #263246;
+      --slate-hover: #334155;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #152036 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 32px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .user-info {
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 240px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--slate);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge.running {
+      background: rgba(22, 163, 74, 0.2);
+      color: #4ade80;
+    }
+
+    .badge.paused {
+      background: rgba(234, 179, 8, 0.2);
+      color: #fde047;
+    }
+
+    #preview {
+      text-align: center;
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      padding: 12px 8px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    }
+
+    button {
+      min-height: 50px;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--primary);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.15s ease, transform 0.06s ease;
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    .btn-green { background: var(--green); }
+    .btn-green:hover { background: var(--green-hover); }
+
+    .btn-amber { background: var(--amber); color: #111827; }
+    .btn-amber:hover { background: var(--amber-hover); }
+
+    .btn-red { background: var(--red); }
+    .btn-red:hover { background: var(--red-hover); }
+
+    .btn-slate { background: var(--slate); color: var(--text); }
+    .btn-slate:hover { background: var(--slate-hover); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 64px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .score-row input[type="number"] {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      min-height: 56px;
+    }
+
+    .score-btn {
+      min-height: 56px;
+      font-size: 22px;
+      font-weight: 900;
+      padding: 0;
+    }
+
+    .status {
+      min-height: 24px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      background: var(--slate);
+      color: var(--text);
+    }
+
+    .status.ok {
+      background: rgba(22, 163, 74, 0.18);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #86efac;
+    }
+
+    .status.err {
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div id="statusBar" class="status hidden" role="status" aria-live="polite"></div>
+
+    <!-- Pantalla de acceso -->
+    <section id="loginView" class="card">
+      <h1>Panel de Control OBS</h1>
+      <p class="hint">Inicia sesión con tu cuenta de Firebase para controlar la cuenta atrás y el marcador en directo.</p>
+      <form id="loginForm" class="form-stack">
+        <label>
+          Correo electrónico
+          <input type="email" id="loginEmail" autocomplete="email" placeholder="tu@correo.com" required />
+        </label>
+        <label>
+          Contraseña
+          <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" required />
+        </label>
+        <button type="submit" id="btnLogin">Entrar</button>
+      </form>
+      <p id="loginError" class="status err hidden"></p>
+    </section>
+
+    <!-- Panel autenticado -->
+    <div id="panelView" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <header class="header">
+        <div>
+          <h1>Panel OBS</h1>
+          <div id="userEmail" class="user-info"></div>
+        </div>
+        <button type="button" id="btnLogout" class="btn-slate btn-sm">Cerrar sesión</button>
+      </header>
+
+      <!-- Tarjeta Cuenta atrás -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Cuenta atrás</h2>
+          <span id="timerBadge" class="badge">Detenido</span>
+        </div>
+
+        <div id="preview">00:00</div>
+
+        <div class="form-stack">
+          <label>
+            Título en pantalla
+            <input type="text" id="titleInput" placeholder="Ej: VOLVEMOS EN..." />
+          </label>
+          <label>
+            Minutos
+            <input type="number" id="minutesInput" min="0" step="1" inputmode="numeric" value="15" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button type="button" id="btnStart" class="btn-green">Iniciar / Reanudar</button>
+          <button type="button" id="btnPause" class="btn-amber">Pausar</button>
+          <button type="button" id="btnAddMin" class="btn-slate">+1 min</button>
+          <button type="button" id="btnReset" class="btn-red">Reiniciar</button>
+        </div>
+      </section>
+
+      <!-- Tarjeta Marcador -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Marcador</h2>
+          <span class="badge">/marcador</span>
+        </div>
+
+        <label>
+          Ganados
+          <div class="score-row">
+            <button type="button" id="btnGMinus" class="btn-slate score-btn" aria-label="Restar 1 a ganados">-1</button>
+            <input type="number" id="ganadosInput" min="0" step="1" inputmode="numeric" value="0" />
+            <button type="button" id="btnGPlus" class="btn-green score-btn" aria-label="Sumar 1 a ganados">+1</button>
+          </div>
+        </label>
+
+        <label>
+          Perdidos
+          <div class="score-row">
+            <button type="button" id="btnPMinus" class="btn-slate score-btn" aria-label="Restar 1 a perdidos">-1</button>
+            <input type="number" id="perdidosInput" min="0" step="1" inputmode="numeric" value="0" />
+            <button type="button" id="btnPPlus" class="btn-red score-btn" aria-label="Sumar 1 a perdidos">+1</button>
+          </div>
+        </label>
+
+        <div class="grid-2">
+          <button type="button" id="btnScoreSave" class="btn-primary">Guardar</button>
+          <button type="button" id="btnScoreReset" class="btn-slate">Reiniciar 0-0</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      get,
+      set,
+      update
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC203xpCjCh8ChhgknIRNpRlZSg_oilroA",
+      authDomain: "micontador-46836.firebaseapp.com",
+      databaseURL: "https://micontador-46836-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "micontador-46836",
+      appId: "1:369788050892:web:ba3e0027193d1ac0f1d169"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const contadorRef = ref(db, "contador");
+    const marcadorRef = ref(db, "marcador");
+
+    // Elementos UI
+    const statusBar = document.getElementById("statusBar");
+    const loginView = document.getElementById("loginView");
+    const loginForm = document.getElementById("loginForm");
+    const loginEmail = document.getElementById("loginEmail");
+    const loginPassword = document.getElementById("loginPassword");
+    const loginError = document.getElementById("loginError");
+    const btnLogin = document.getElementById("btnLogin");
+
+    const panelView = document.getElementById("panelView");
+    const userEmail = document.getElementById("userEmail");
+    const btnLogout = document.getElementById("btnLogout");
+
+    const previewEl = document.getElementById("preview");
+    const timerBadge = document.getElementById("timerBadge");
+    const titleInput = document.getElementById("titleInput");
+    const minutesInput = document.getElementById("minutesInput");
+
+    const ganadosInput = document.getElementById("ganadosInput");
+    const perdidosInput = document.getElementById("perdidosInput");
+
+    let statusTimeout = null;
+    let previewInterval = null;
+    let unsubContador = null;
+    let unsubMarcador = null;
+    let contadorState = { running: false, remaining: 0, duration: 0, endTimeMs: 0, title: "" };
+
+    function safeNonNegInt(value, fallback = 0) {
+      const n = Number(value);
+      return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : fallback;
+    }
+
+    function formatTime(sec) {
+      const total = safeNonNegInt(sec, 0);
+      if (total > 3599) {
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function showStatus(message, isError = false) {
+      if (statusTimeout !== null) clearTimeout(statusTimeout);
+      statusBar.textContent = message;
+      statusBar.className = `status ${isError ? "err" : "ok"}`;
+      statusTimeout = setTimeout(() => {
+        statusBar.className = "status hidden";
+      }, isError ? 5000 : 2500);
+    }
+
+    function formatFirebaseError(err, fallback) {
+      const code = err?.code || "";
+      const msg = err?.message || "";
+      if (code === "PERMISSION_DENIED" || msg.includes("PERMISSION_DENIED") || msg.toLowerCase().includes("permission denied")) {
+        return "PERMISSION_DENIED: Tu usuario (UID) no tiene permiso de escritura en las reglas de Firebase Realtime Database.";
+      }
+      if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+        return "Correo o contraseña incorrectos.";
+      }
+      if (code === "auth/too-many-requests") {
+        return "Demasiados intentos fallidos. Espera un momento antes de volver a probar.";
+      }
+      return msg ? `${fallback}: ${msg}` : fallback;
+    }
+
+    function parseInputNonNegInt(inputEl) {
+      const raw = inputEl.value.trim();
+      if (raw === "") return 0;
+      const n = parseInt(raw, 10);
+      return Number.isFinite(n) ? Math.max(0, n) : 0;
+    }
+
+    function computeRemaining(st) {
+      if (st && st.running === true) {
+        const endMs = Number(st.endTimeMs ?? 0);
+        if (Number.isFinite(endMs) && endMs > 0) {
+          return Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+        }
+        return 0;
+      }
+      return safeNonNegInt(st?.remaining ?? 0, 0);
+    }
+
+    function renderPreview() {
+      const rem = computeRemaining(contadorState);
+      previewEl.textContent = formatTime(rem);
+      if (contadorState.running === true) {
+        timerBadge.textContent = rem > 0 ? "En marcha" : "Finalizado";
+        timerBadge.className = rem > 0 ? "badge running" : "badge";
+      } else if (rem > 0) {
+        timerBadge.textContent = "En pausa";
+        timerBadge.className = "badge paused";
+      } else {
+        timerBadge.textContent = "Detenido";
+        timerBadge.className = "badge";
+      }
+    }
+
+    function stopPreviewLoop() {
+      if (previewInterval !== null) {
+        clearInterval(previewInterval);
+        previewInterval = null;
+      }
+    }
+
+    function startPreviewLoop() {
+      stopPreviewLoop();
+      renderPreview();
+      previewInterval = setInterval(renderPreview, 1000);
+    }
+
+    function detachListeners() {
+      stopPreviewLoop();
+      if (unsubContador) {
+        unsubContador();
+        unsubContador = null;
+      }
+      if (unsubMarcador) {
+        unsubMarcador();
+        unsubMarcador = null;
+      }
+    }
+
+    function attachListeners() {
+      detachListeners();
+
+      unsubContador = onValue(
+        contadorRef,
+        (snap) => {
+          const st = snap.val() || {};
+          contadorState = {
+            running: st.running === true,
+            remaining: safeNonNegInt(st.remaining ?? 0, 0),
+            duration: safeNonNegInt(st.duration ?? 0, 0),
+            endTimeMs: Number.isFinite(Number(st.endTimeMs ?? 0)) ? Number(st.endTimeMs ?? 0) : 0,
+            title: typeof st.title === "string" ? st.title : ""
+          };
+
+          if (document.activeElement !== titleInput) {
+            titleInput.value = contadorState.title;
+          }
+          if (document.activeElement !== minutesInput && contadorState.duration >= 0 && st.duration !== undefined) {
+            minutesInput.value = String(Math.floor(contadorState.duration / 60));
+          }
+          renderPreview();
+        },
+        (err) => {
+          showStatus(formatFirebaseError(err, "Error leyendo /contador"), true);
+        }
+      );
+
+      unsubMarcador = onValue(
+        marcadorRef,
+        (snap) => {
+          const data = snap.val() || {};
+          if (document.activeElement !== ganadosInput) {
+            ganadosInput.value = String(safeNonNegInt(data.ganados ?? 0, 0));
+          }
+          if (document.activeElement !== perdidosInput) {
+            perdidosInput.value = String(safeNonNegInt(data.perdidos ?? 0, 0));
+          }
+        },
+        (err) => {
+          showStatus(formatFirebaseError(err, "Error leyendo /marcador"), true);
+        }
+      );
+
+      startPreviewLoop();
+    }
+
+    // Autenticación
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginView.classList.add("hidden");
+        loginError.classList.add("hidden");
+        panelView.classList.remove("hidden");
+        userEmail.textContent = user.email || user.uid;
+        attachListeners();
+      } else {
+        detachListeners();
+        panelView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+        userEmail.textContent = "";
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.classList.add("hidden");
+      btnLogin.disabled = true;
+      try {
+        await signInWithEmailAndPassword(auth, loginEmail.value.trim(), loginPassword.value);
+        loginPassword.value = "";
+        showStatus("Sesión iniciada correctamente");
+      } catch (err) {
+        loginError.textContent = formatFirebaseError(err, "No se pudo iniciar sesión");
+        loginError.classList.remove("hidden");
+      } finally {
+        btnLogin.disabled = false;
+      }
+    });
+
+    btnLogout.addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+        showStatus("Sesión cerrada");
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error al cerrar sesión"), true);
+      }
+    });
+
+    // Acciones Cuenta atrás
+    document.getElementById("btnStart").addEventListener("click", async () => {
+      try {
+        const snap = await get(contadorRef);
+        const current = snap.val() || {};
+        if (current.running === true) {
+          showStatus("La cuenta atrás ya está en marcha");
+          return;
+        }
+        const storedRem = safeNonNegInt(current.remaining ?? 0, 0);
+        const mins = parseInputNonNegInt(minutesInput);
+        const rem = storedRem > 0 ? storedRem : mins * 60;
+        const payload = {
+          running: true,
+          remaining: rem,
+          endTimeMs: Date.now() + rem * 1000,
+          title: titleInput.value.trim()
+        };
+        if (storedRem <= 0) {
+          payload.duration = rem;
+        }
+        await update(contadorRef, payload);
+        showStatus(storedRem > 0 ? "Cuenta atrás reanudada" : "Cuenta atrás iniciada");
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error al iniciar"), true);
+      }
+    });
+
+    document.getElementById("btnPause").addEventListener("click", async () => {
+      try {
+        const snap = await get(contadorRef);
+        const current = snap.val() || {};
+        if (current.running !== true) {
+          showStatus("La cuenta atrás ya está en pausa");
+          return;
+        }
+        const endMs = Number(current.endTimeMs ?? 0);
+        const rem = Number.isFinite(endMs) && endMs > 0
+          ? Math.max(0, Math.ceil((endMs - Date.now()) / 1000))
+          : 0;
+        await update(contadorRef, {
+          running: false,
+          remaining: rem,
+          endTimeMs: 0
+        });
+        showStatus(`Pausado en ${formatTime(rem)}`);
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error al pausar"), true);
+      }
+    });
+
+    document.getElementById("btnAddMin").addEventListener("click", async () => {
+      try {
+        const snap = await get(contadorRef);
+        const current = snap.val() || {};
+        if (current.running === true) {
+          const baseEnd = Math.max(Date.now(), Number(current.endTimeMs ?? Date.now()));
+          const nextEnd = baseEnd + 60000;
+          const nextRem = Math.max(0, Math.ceil((nextEnd - Date.now()) / 1000));
+          await update(contadorRef, {
+            endTimeMs: nextEnd,
+            remaining: nextRem
+          });
+        } else {
+          const nextRem = safeNonNegInt(current.remaining ?? 0, 0) + 60;
+          await update(contadorRef, {
+            running: false,
+            endTimeMs: 0,
+            remaining: nextRem
+          });
+        }
+        showStatus("+1 minuto añadido");
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error al añadir minuto"), true);
+      }
+    });
+
+    document.getElementById("btnReset").addEventListener("click", async () => {
+      try {
+        const mins = parseInputNonNegInt(minutesInput);
+        const totalSec = mins * 60;
+        await update(contadorRef, {
+          running: false,
+          endTimeMs: 0,
+          remaining: totalSec,
+          duration: totalSec,
+          title: titleInput.value.trim()
+        });
+        showStatus(`Reiniciado a ${formatTime(totalSec)}`);
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error al reiniciar"), true);
+      }
+    });
+
+    // Acciones Marcador
+    async function adjustScore(field, delta) {
+      try {
+        const snap = await get(marcadorRef);
+        const data = snap.val() || {};
+        const ganados = safeNonNegInt(data.ganados ?? 0, 0);
+        const perdidos = safeNonNegInt(data.perdidos ?? 0, 0);
+        const next = {
+          ganados: field === "ganados" ? Math.max(0, ganados + delta) : ganados,
+          perdidos: field === "perdidos" ? Math.max(0, perdidos + delta) : perdidos
+        };
+        await set(marcadorRef, next);
+        showStatus(`Marcador: ${next.ganados} - ${next.perdidos}`);
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error actualizando marcador"), true);
+      }
+    }
+
+    document.getElementById("btnGMinus").addEventListener("click", () => adjustScore("ganados", -1));
+    document.getElementById("btnGPlus").addEventListener("click", () => adjustScore("ganados", 1));
+    document.getElementById("btnPMinus").addEventListener("click", () => adjustScore("perdidos", -1));
+    document.getElementById("btnPPlus").addEventListener("click", () => adjustScore("perdidos", 1));
+
+    document.getElementById("btnScoreSave").addEventListener("click", async () => {
+      try {
+        const next = {
+          ganados: parseInputNonNegInt(ganadosInput),
+          perdidos: parseInputNonNegInt(perdidosInput)
+        };
+        await set(marcadorRef, next);
+        showStatus(`Marcador guardado: ${next.ganados} - ${next.perdidos}`);
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error al guardar marcador"), true);
+      }
+    });
+
+    document.getElementById("btnScoreReset").addEventListener("click", async () => {
+      try {
+        await set(marcadorRef, { ganados: 0, perdidos: 0 });
+        showStatus("Marcador reiniciado a 0 - 0");
+      } catch (err) {
+        showStatus(formatFirebaseError(err, "Error al reiniciar marcador"), true);
+      }
+    });
+  </script>
+</body>
+</html>
