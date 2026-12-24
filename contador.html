@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Overlay Contador OBS</title>
   <style>
+    :root {
+      --title-color: #ffffff;
+      --timer-color: #ffffff;
+      --border-color: #000000;
+      --border-glow: rgba(0, 0, 0, 0.95);
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -23,16 +29,16 @@
     #title {
       font-size: 64px;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--title-color);
       margin-bottom: 18px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       text-shadow:
-        -2px -2px 0 #000,
-         2px -2px 0 #000,
-        -2px  2px 0 #000,
-         2px  2px 0 #000,
-         0 0 22px rgba(0, 0, 0, 0.95);
+        -2px -2px 0 var(--border-color),
+         2px -2px 0 var(--border-color),
+        -2px  2px 0 var(--border-color),
+         2px  2px 0 var(--border-color),
+         0 0 22px var(--border-glow);
     }
     #title:empty {
       display: none;
@@ -41,14 +47,14 @@
       font-size: 160px;
       font-weight: 900;
       line-height: 1;
-      color: #ffffff;
+      color: var(--timer-color);
       font-variant-numeric: tabular-nums;
       text-shadow:
-        -3px -3px 0 #000,
-         3px -3px 0 #000,
-        -3px  3px 0 #000,
-         3px  3px 0 #000,
-         0 0 26px rgba(0, 0, 0, 0.95);
+        -3px -3px 0 var(--border-color),
+         3px -3px 0 var(--border-color),
+        -3px  3px 0 var(--border-color),
+         3px  3px 0 var(--border-color),
+         0 0 26px var(--border-glow);
     }
   </style>
 </head>
@@ -76,7 +82,30 @@
 
     const titleEl = document.getElementById("title");
     const timerEl = document.getElementById("timer");
+    const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
     let timerInt = null;
+
+    function safeColor(value, fallback) {
+      return typeof value === "string" && HEX_COLOR_RE.test(value) ? value.toLowerCase() : fallback;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function applyColors(st) {
+      const titleColor = safeColor(st.titleColor, "#ffffff");
+      const timerColor = safeColor(st.timerColor, "#ffffff");
+      const borderColor = safeColor(st.borderColor, "#000000");
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--title-color", titleColor);
+      rootStyle.setProperty("--timer-color", timerColor);
+      rootStyle.setProperty("--border-color", borderColor);
+      rootStyle.setProperty("--border-glow", hexToRgba(borderColor, 0.95));
+    }
 
     function safeSeconds(value) {
       const n = Number(value ?? 0);
@@ -106,6 +135,7 @@
     onValue(contadorRef, (snapshot) => {
       stopInterval();
       const st = snapshot.val() || {};
+      applyColors(st);
       titleEl.textContent = typeof st.title === "string" ? st.title : "";
 
       const updateUI = () => {
